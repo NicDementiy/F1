@@ -1,12 +1,7 @@
-import math
-
 import pygame
 
 from car import Car
 from config import (
-    BLUE,
-    DRS_ACCEL,
-    DRS_DISTANCE,
     FPS,
     GREEN,
     PLAYER_ACCEL,
@@ -19,6 +14,7 @@ from config import (
     WINDOW_HEIGHT,
     WINDOW_SIZE,
     WINDOW_WIDTH,
+    ZOOM,
 )
 from track import Track
 
@@ -32,8 +28,8 @@ class Game:
         self.running = True
 
         self.track = Track()
-        self.player = Car(300, 1200, RED)
-        self.ai_cars = [Car(250, 1200 + i * 60, BLUE, True) for i in range(4)]
+        spawn_x, spawn_y = self.track.find_spawn_point(300, 1200)
+        self.player = Car(spawn_x, spawn_y, RED)
 
     def handle_events(self) -> None:
         for event in pygame.event.get():
@@ -56,32 +52,25 @@ class Game:
         if keys[pygame.K_LSHIFT]:
             self.player.speed += TURBO_ACCEL
 
-        if keys[pygame.K_d]:
-            for ai in self.ai_cars:
-                dist = math.hypot(self.player.x - ai.x, self.player.y - ai.y)
-                if dist < DRS_DISTANCE:
-                    self.player.speed += DRS_ACCEL
-                    break
-
     def update(self) -> None:
         self.player.speed = min(self.player.speed, PLAYER_MAX_SPEED)
+        prev_x = self.player.x
+        prev_y = self.player.y
         self.player.move()
 
-        for ai in self.ai_cars:
-            ai.ai_drive()
-            ai.move()
+        if not self.track.is_on_track(self.player.x, self.player.y):
+            self.player.x = prev_x
+            self.player.y = prev_y
+            self.player.speed *= 0.5
 
     def render(self) -> None:
         self.screen.fill(GREEN)
 
-        cam_x = self.player.x - WINDOW_WIDTH // 2
-        cam_y = self.player.y - WINDOW_HEIGHT // 2
+        cam_x = self.player.x - (WINDOW_WIDTH / (2 * ZOOM))
+        cam_y = self.player.y - (WINDOW_HEIGHT / (2 * ZOOM))
 
-        self.track.draw(self.screen, cam_x, cam_y)
-        self.player.draw(self.screen, cam_x, cam_y)
-
-        for ai in self.ai_cars:
-            ai.draw(self.screen, cam_x, cam_y)
+        self.track.draw(self.screen, cam_x, cam_y, zoom=ZOOM)
+        self.player.draw(self.screen, cam_x, cam_y, zoom=ZOOM)
 
         pygame.display.flip()
 

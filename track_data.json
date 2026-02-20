@@ -1,0 +1,14 @@
+{
+  "format": "mask_v1",
+  "version": 1,
+  "source_image": "BelgiaSPA.jpg",
+  "image_size": [
+    3780,
+    2127
+  ],
+  "render_image": "track_render.png",
+  "world_origin": [
+    0,
+    0
+  ]
+}
